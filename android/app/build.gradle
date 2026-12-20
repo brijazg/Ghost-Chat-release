@@ -1,0 +1,85 @@
+plugins {
+    id "com.android.application"
+    id "com.google.gms.google-services"
+}
+
+def signalingUrl = System.getenv("VITE_GHOSTCHAT_SIGNALING_URL") ?: project.findProperty("VITE_GHOSTCHAT_SIGNALING_URL") ?: "https://ghost-chat-1-r8bj.onrender.com"
+def signalingHost = ""
+if (signalingUrl) {
+    def signalingUri = java.net.URI.create(signalingUrl)
+    if (signalingUri.scheme != "https" || !signalingUri.host || !(signalingUri.port == -1 || signalingUri.port == 443) || signalingUri.userInfo) {
+        throw new GradleException("VITE_GHOSTCHAT_SIGNALING_URL must be an HTTPS origin on the standard port.")
+    }
+    signalingHost = signalingUri.host
+}
+
+android {
+    buildFeatures {
+        buildConfig true
+    }
+    namespace "chat.ghost.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "chat.ghost.app"
+        minSdk 26
+        targetSdk 36
+        versionCode 11
+        versionName "0.1.1"
+        buildConfigField "String", "SIGNALING_HOST", "\"${signalingHost}\""
+    }
+
+    def keystorePropsFile = rootProject.file("keystore.properties")
+    def uploadKeyFile = rootProject.file("ghostchat-upload.jks")
+    def uploadKeyAvailable = keystorePropsFile.exists() && uploadKeyFile.exists()
+
+    signingConfigs {
+        if (uploadKeyAvailable) {
+            release {
+                def props = new Properties()
+                keystorePropsFile.withInputStream { props.load(it) }
+                def keyFile = rootProject.file(props.getProperty("storeFile"))
+                if (!keyFile.exists()) {
+                    throw new GradleException("Upload keystore not found: " + keyFile)
+                }
+                storeFile keyFile
+                storeType "PKCS12"
+                def uploadPassword = System.getenv("GHOSTCHAT_KEY_PASS") ?: project.findProperty("GHOSTCHAT_KEY_PASS")
+                if (!uploadPassword) {
+                    throw new GradleException("Set GHOSTCHAT_KEY_PASS in the environment before building the release.")
+                }
+                storePassword uploadPassword
+                keyAlias props.getProperty("keyAlias")
+                keyPassword uploadPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (uploadKeyAvailable) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+    implementation platform("com.google.firebase:firebase-bom:34.7.0")
+    implementation "com.google.firebase:firebase-messaging"
+}
+
+// Release artifacts must never be produced unsigned.
+tasks.configureEach { task ->
+    if (task.name in ["assembleRelease", "bundleRelease"] && !uploadKeyAvailable) {
+        task.doFirst {
+            throw new GradleException("Release signing key missing. Run scripts/create-upload-key.sh on the publisher's trusted computer.")
+        }
+    }
+}
