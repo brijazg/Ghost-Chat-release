@@ -24,14 +24,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
-      - name: Enable Corepack and activate pnpm
+                - name: Install and verify pnpm 12.29.0
         shell: bash
         run: |
           set -eo pipefail
-          corepack enable
-          corepack prepare pnpm@12.29.0 --activate
-          pnpm --version
+          npm install --global --prefix "$HOME/.local" pnpm@12.29.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          test "$(pnpm --version)" = "12.29.0"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
