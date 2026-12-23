@@ -22,24 +22,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: release/0.1.1-stable
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-      - name: Install dependencies and reconcile lockfile
-        run: npm install --no-audit --no-fund
-      - name: Generate TanStack route tree
-        run: npx vite build
+          cache: pnpm
+      - name: Enable Corepack and activate pnpm
+        shell: bash
+        run: |
+          set -eo pipefail
+          corepack enable
+          corepack prepare pnpm@12.29.0 --activate
+          pnpm --version
+      - name: Install dependencies from lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Generate TanStack route tree and production client build
+        run: pnpm exec vite build
       - name: TypeScript
-        run: npm run typecheck
+        run: pnpm run typecheck
       - name: Unit tests
-        run: npm test
+        run: pnpm test
       - name: Production web build and database migrations check
         env:
           VITE_GHOSTCHAT_SIGNALING_URL: https://ghost-chat-1-r8bj.onrender.com
-        run: npm run build
+        run: pnpm run build
 
   android-debug:
     runs-on: ubuntu-latest
@@ -47,36 +52,47 @@ jobs:
       - name: Configure Git object format for SHA-256 repository
         run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v6
-        with:
-          ref: release/0.1.1-stable
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
+      - name: Enable Corepack and activate pnpm
+        shell: bash
+        run: |
+          set -eo pipefail
+          corepack enable
+          corepack prepare pnpm@12.29.0 --activate
+          pnpm --version
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
       - name: Configure preinstalled Android SDK
+        shell: bash
         run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | sort -V | tail -n 1)"
+          set -eo pipefail
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Install Android SDK 36
+        shell: bash
         run: |
+          set -eo pipefail
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.14.9'
-      - name: Install dependencies and reconcile lockfile
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies from lockfile
+        run: pnpm install --frozen-lockfile
       - name: Build Android 0.1.1 debug APK
         env:
           VITE_GHOSTCHAT_SIGNALING_URL: https://ghost-chat-1-r8bj.onrender.com
-        run: npm run apk
+        run: pnpm run apk
       - uses: actions/upload-artifact@v6
         with:
           name: GhostChat-0.1.1-debug
