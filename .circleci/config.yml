@@ -1,0 +1,41 @@
+version: 2.1
+
+jobs:
+  validate:
+    docker:
+      - image: cimg/node:22.16.0
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Enable Corepack and activate pnpm 12.29.0
+          command: |
+            set -eo pipefail
+            corepack enable
+            corepack prepare pnpm@12.29.0 --activate
+            test "$(pnpm --version)" = "12.29.0"
+      - restore_cache:
+          keys:
+            - pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+            - pnpm-v1-
+      - run:
+          name: Install dependencies from the frozen lockfile
+          command: pnpm install --frozen-lockfile
+      - save_cache:
+          key: pnpm-v1-{{ checksum "pnpm-lock.yaml" }}
+          paths:
+            - ~/.local/share/pnpm/store
+      - run:
+          name: Generate routes and build web client
+          command: pnpm exec vite build
+      - run:
+          name: TypeScript validation
+          command: pnpm run typecheck
+      - run:
+          name: Unit tests
+          command: pnpm test
+
+workflows:
+  ghostchat-validation:
+    jobs:
+      - validate
