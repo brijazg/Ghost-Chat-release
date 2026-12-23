@@ -8,11 +8,10 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Enable Corepack and activate pnpm 12.29.0
+          name: Install and verify pnpm 12.29.0
           command: |
             set -eo pipefail
-            corepack enable
-            corepack prepare pnpm@12.29.0 --activate
+            npm install --global pnpm@12.29.0
             test "$(pnpm --version)" = "12.29.0"
       - restore_cache:
           keys:
