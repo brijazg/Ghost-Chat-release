@@ -6,8 +6,6 @@ workflows:
     environment:
       node: 22
       java: 17
-      android:
-        image: stable
       vars:
         VITE_GHOSTCHAT_SIGNALING_URL: "https://ghost-chat-1-r8bj.onrender.com"
         GHOSTCHAT_BUILD_TYPE: "debug"
