@@ -10,7 +10,7 @@ workflows:
         VITE_GHOSTCHAT_SIGNALING_URL: "https://ghost-chat-1-r8bj.onrender.com"
     scripts:
       - name: Install dependencies
-        script: npm ci
+        script: npm install
       - name: TypeScript validation
         script: npm run typecheck
       - name: Run automated tests
