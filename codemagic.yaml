@@ -16,5 +16,4 @@ workflows:
     artifacts:
       - dist/GhostChat-0.1.1-debug.apk
       - android/app/build/outputs/**/*.apk
-    publishing:
       
