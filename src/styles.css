@@ -21,17 +21,17 @@
 }
 
 @theme {
-  --color-field: #070908;
-  --color-bg: #0c0f0d;
-  --color-surface: #141a17;
-  --color-elevated: #1c2621;
-  --color-fg: #e7f2ec;
-  --color-muted: #8ea399;
-  --color-accent: #7ee0b8;
-  --color-accent-ink: #062117;
+  --color-field: #061329;
+  --color-bg: #081a35;
+  --color-surface: #0d274b;
+  --color-elevated: #123760;
+  --color-fg: #eff6ff;
+  --color-muted: #b5c9e5;
+  --color-accent: #38bdf8;
+  --color-accent-ink: #041525;
   --color-danger: #ff6d7a;
   --color-danger-ink: #2a0a10;
-  --color-border: #24302b;
+  --color-border: #244b78;
   --font-sans: "Outfit", Roboto, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --shadow-phone: 0 30px 80px rgb(0 0 0 / 0.45);
@@ -108,6 +108,29 @@ html.apk .phone-frame {
 
 html.apk .fake-status {
   display: none;
+}
+
+/* Keep the Android WebView palette consistently blue, including form controls. */
+html.apk,
+html.apk body,
+html.apk #root,
+html.apk .phone-frame {
+  color: var(--color-fg);
+  background-color: var(--color-bg);
+}
+
+html.apk input,
+html.apk textarea {
+  color: var(--color-fg);
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+html.apk button:focus-visible,
+html.apk a:focus-visible,
+html.apk input:focus-visible,
+html.apk textarea:focus-visible {
+  outline-color: var(--color-accent);
 }
 
 .safe-b {
